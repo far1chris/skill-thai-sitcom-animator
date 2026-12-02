@@ -14,7 +14,7 @@
 //   10. 9:16 Shorts / TikTok UI Safe Zone Mask + Scroll-Stop Retention, Camera Variety & Title SEO
 //
 //  Usage:
-//    node inspect_video.js <path-to-video.mp4> [--shorts] [--strict] [--allow-over-60] [--allow-multi-ep]
+//    node inspect_video.js <path-to-video.mp4> [--shorts] [--strict] [--quiet|-q] [--allow-over-60] [--allow-multi-ep]
 // =============================================================================
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -69,12 +69,16 @@ function inspectVideo(videoPath, options = {}) {
     throw new Error(`Video file not found: ${videoPath}`);
   }
 
-  const stat = fs.statSync(videoPath);
-  const sizeMB = (stat.size / (1024 * 1024)).toFixed(2);
-  console.log(`\n=================================================================`);
-  console.log(`🔍 INSPECTING VIDEO: ${path.basename(videoPath)} (${sizeMB} MB)`);
-  console.log(`   Path: ${videoPath}`);
-  console.log(`=================================================================`);
+  const quiet = Boolean(options.quiet);
+  const origLog = console.log;
+  if (quiet) console.log = () => {};
+  try {
+    const stat = fs.statSync(videoPath);
+    const sizeMB = (stat.size / (1024 * 1024)).toFixed(2);
+    console.log(`\n=================================================================`);
+    console.log(`🔍 INSPECTING VIDEO: ${path.basename(videoPath)} (${sizeMB} MB)`);
+    console.log(`   Path: ${videoPath}`);
+    console.log(`=================================================================`);
 
   // 1. Probe Stream Specs via FFmpeg
   const probeRun = spawnSync(ffmpeg, ['-i', videoPath], { encoding: 'utf8' });
@@ -792,6 +796,16 @@ function inspectVideo(videoPath, options = {}) {
   console.log(`\nScore: ${passCount}/${checks.length} PASS — ${passedAll ? '🎉 100% PRODUCTION READY & COMPLIANT' : '⚠️ NEEDS ATTENTION'}`);
   console.log(`=================================================================\n`);
 
+  if (quiet) {
+    console.log = origLog;
+    const lufsTxt = integratedLoudness !== null && !Number.isNaN(integratedLoudness) ? `${integratedLoudness.toFixed(1)} LUFS` : 'NaN LUFS';
+    const tpTxt = truePeak !== null && !Number.isNaN(truePeak) ? `${truePeak.toFixed(1)} dBTP` : 'NaN dBTP';
+    origLog(`[QA] ${path.basename(videoPath)} | ${resolution} ${fps}fps ${totalSec.toFixed(2)}s | ${lufsTxt} / ${tpTxt} | ${passCount}/${checks.length} ${passedAll ? 'PASS' : 'FAIL'}`);
+    for (const c of checks) {
+      if (!c.pass) origLog(`  ❌ FAIL | ${c.name}`);
+    }
+  }
+
   return {
     videoPath,
     totalSec,
@@ -809,16 +823,20 @@ function inspectVideo(videoPath, options = {}) {
     passedAll,
     checks
   };
+  } finally {
+    console.log = origLog;
+  }
 }
 
 if (require.main === module) {
   const target = process.argv[2];
   if (!target) {
-    console.log('Usage: node inspect_video.js <path-to-video.mp4> [--shorts] [--strict] [--allow-over-60]');
+    console.log('Usage: node inspect_video.js <path-to-video.mp4> [--shorts] [--strict] [--quiet|-q] [--allow-over-60]');
     process.exit(1);
   }
   const res = inspectVideo(path.resolve(target), {
     shorts: process.argv.includes('--shorts'),
+    quiet: process.argv.includes('--quiet') || process.argv.includes('-q'),
     allowOver60: process.argv.includes('--allow-over-60'),
     allowMultiEp: process.argv.includes('--allow-multi-ep')
   });

@@ -5,6 +5,7 @@
   "main": "episode.js",
   "scripts": {
     "audio": "node generate_audio.js",
+    "audio:quiet": "node generate_audio.js --quiet",
     "sync": "node sync_hyperframes.js",
     "lint": "node hf.js lint",
     "check": "node hf.js check",
@@ -12,6 +13,8 @@
     "snapshot": "node hf.js snapshot --review",
     "preview": "node hf.js preview",
     "audit": "node audit_all_scenes.js",
+    "preflight": "node sync_hyperframes.js && node audit_all_scenes.js",
+    "preflight:hf": "node hf.js lint && node hf.js check",
     "render:draft": "node render_mp4.js --720p --fps 24 -o draft_720p.mp4",
     "render:fast": "node render_mp4.js --grade sitcom --cq 17 -o master_hf.mp4",
     "render:hq": "node render_mp4.js --hq --grade sitcom -o master_hf.mp4",
@@ -19,10 +22,13 @@
     "render:4k": "node hf.js render -f 30 -q looks --resolution 4k --gpu --browser-gpu -o master_4k.mp4",
     "render": "node render_mp4.js --grade sitcom --cq 17 -o master_hf.mp4",
     "thumbs": "node render_pro_thumbnails.js",
+    "master": "npm run render:fast && npm run thumbs && npm run inspect",
     "shorts:overlays": "node generate_shorts_overlays.js",
     "shorts:render": "node render_all_shorts.js",
     "shorts:covers": "node generate_scene_covers.js",
-    "inspect": "node inspect_video.js master_hf.mp4 --strict"
+    "shorts:all": "node generate_shorts_overlays.js && node render_all_shorts.js && node generate_scene_covers.js",
+    "inspect": "node inspect_video.js master_hf.mp4 --strict --quiet",
+    "inspect:full": "node inspect_video.js master_hf.mp4 --strict"
   },
   "dependencies": {
     "@fontsource/kanit": "^5.0.0",

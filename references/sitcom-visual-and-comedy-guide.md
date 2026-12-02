@@ -91,20 +91,22 @@
 
 ---
 
-## 6. Multi-Agent Production Workflow (4 Roles สำหรับซิตคอมเต็มเรื่อง)
+## 6. Multi-Agent Production Workflow (ใช้เฉพาะงานใหญ่ `> 25` ฉาก — งานทั่วไปใช้ Single-Agent!)
 
-สำหรับการผลิตซิตคอมเต็มตอน (`15–30+` ฉาก หรือแพ็กเกจ `16:9 + Shorts + Covers + SEO`) ให้แบ่งหน้าที่ออกเป็น 4 บทบาทตามขอบเขตไฟล์ (ห้ามสองเอเจนต์แก้ `views.js` หรือ `episode.js` พร้อมกัน):
+สำหรับการผลิตซิตคอมขนาดปกติ (`<= 25` ฉาก) ให้ **Single-Agent (Director)** ทำครบจบในเธรดเดียวเพื่อลดการใช้โทเค็นซ้ำซ้อน `3–4x` เฉพาะตอนใหญ่ (`> 25` ฉาก หรือทำหลายแพ็กเกจพร้อมกัน) ค่อยแบ่ง 4 บทบาทตามนี้:
 
-> **⏸️ กฎตรวจงาน 2 ด่านบังคับ (Gate 1 + Gate 2):**
-> - **Gate 1 (ตรวจฉากก่อนเรนเดอร์คลิปยาว):** หลังรัน `node audit_all_scenes.js` และ **Visual QA** ตรวจเบื้องต้นแล้ว **ต้องหยุดส่ง `audit_all_scenes.png` + `scene_review.html` (`scene_previews/`) ให้ผู้ใช้ตรวจและอนุมัติทุกฉากก่อนเสมอ ห้ามเรนเดอร์ `master_hf.mp4` อัตโนมัติ** (หากมีจุดต้องแก้ ให้แก้เฉพาะฉากแล้วรัน `--scenes <เลขฉาก>` ตรวจซ้ำ)
-> - **Gate 2 (ตรวจคลิปยาวก่อนทำคลิปสั้น):** เมื่อ **Director** เรนเดอร์และผ่าน QA ของคลิปยาว (`master_hf.mp4`) แล้ว **ต้องหยุดส่งคลิปยาวให้ผู้ใช้ตรวจสอบและอนุมัติก่อนเสมอ ห้ามตัดหรือเรนเดอร์ Shorts (`render_all_shorts.js` / `generate_shorts_overlays.js` / ปก Shorts) จนกว่าผู้ใช้จะสั่งให้ทำคลิปสั้นต่อ** *(ยกเว้นกรณีผู้ใช้สั่งทำเฉพาะคลิปสั้นตั้งแต่ต้น)*
+> **⏸️ กฎตรวจงาน 2 ด่าน + Token-Saver Rules:**
+> - **NEVER read `core.js` whole (`123 KB`):** View Artist ต้องอ่าน [`references/core-api.md`](./core-api.md) (`~3 KB`) แทน `core.js`
+> - **Model Routing & Vision Cap:** ใช้ **`Model: "flash"`** สำหรับ `Visual QA` และ `Comedy SEO Writer`; ตรวจรูปเฉพาะ `audit_all_scenes.png` + ปกสุดท้าย (ห้ามเปิดดู `scene_previews/*.png` ทีละใบเว้นแต่ซีนพัง)
+> - **Gate 1 (ตรวจฉากก่อนเรนเดอร์คลิปยาว):** หลังรัน `npm run preflight` (`sync_hyperframes + audit_all_scenes`; optional `preflight:hf`) ต้องหยุดส่ง `audit_all_scenes.png` + `scene_review.html` ให้ผู้ใช้ตรวจและอนุมัติทุกฉากก่อนเสมอ ห้ามเรนเดอร์ `master_hf.mp4` อัตโนมัติ (แก้เฉพาะฉากใช้ `node audit_all_scenes.js --scenes <เลขฉาก>`)
+> - **Gate 2 (ตรวจคลิปยาวก่อนทำคลิปสั้น):** เมื่อ **Director** เรนเดอร์และผ่าน QA ของคลิปยาว (`master_hf.mp4`) แล้ว **ต้องหยุดส่งคลิปยาวให้ผู้ใช้ตรวจสอบและอนุมัติก่อนเสมอ ห้ามตัดหรือเรนเดอร์ Shorts จนกว่าผู้ใช้จะสั่งให้ทำคลิปสั้นต่อ**
 
 | Role | Execution Mode | Primary Ownership | Required Context |
 | :--- | :--- | :--- | :--- |
-| **1. Director (Main Agent)** | Coordinator | `episode.js`, CLI (`generate_audio.js`, `sync_hyperframes.js`, `hf.js`, `render_*`) | `SKILL.md`, `sitcom-visual-and-comedy-guide.md`, `../reallens-audio-director/SKILL.md` |
-| **2. Sitcom Canvas2D View Artist** | Subagent (Phase 3) | `views.js` (`window.VIEWS`, `window.NO_BLUR_VIEWS`) | `episode.js`, `templates/core.js`, `sitcom-visual-and-comedy-guide.md` |
-| **3. Visual & Pipeline QA** | Fresh Subagent (Phase 4 & 7) | *Read-only / Defect Ticket* | `SKILL.md`, `audit_all_scenes.png`, `thumbnail_*.png`, `shorts/cover_*.png`, `inspect_video.js --strict` |
-| **4. Comedy SEO Writer** | Subagent (Parallel Phase 5–6) | `seo_package.md` | `episode.js`, `timeline.json`, `shorts/shorts_plan.json` |
+| **1. Director (Main Agent)** | Coordinator | `episode.js`, CLI (`npm run audio:quiet`, `npm run preflight`, `npm run master`, `render_*`) | `SKILL.md`, `references/core-api.md` *(skip `reallens-audio-director` unless custom SFX)* |
+| **2. Sitcom Canvas2D View Artist** | Subagent (`inherit`, `>25` scenes) | `views.js` (`window.VIEWS`, `window.NO_BLUR_VIEWS`) | `episode.js`, **`references/core-api.md`** *(NOT `core.js`!)*, `references/sitcom-visual-and-comedy-guide.md` |
+| **3. Visual & Pipeline QA** | Fresh Subagent (`flash`, Phase 4 & 7) | *Read-only / Defect Ticket* | `SKILL.md`, `audit_all_scenes.png`, `thumbnail_*.png`, `shorts/cover_*.png`, `inspect_video.js --strict` |
+| **4. Comedy SEO Writer** | Subagent (`flash`, Parallel Phase 5–6) | `seo_package.md` | `episode.js`, `timeline.json`, `shorts/shorts_plan.json` |
 
 ### Brief Templates สำหรับ Subagents
 
@@ -112,9 +114,11 @@
 ```markdown
 Role: Sitcom Canvas2D View Artist (thai-sitcom-animator)
 Workspace: <EPISODE_DIR>
-Read first: <EPISODE_DIR>/core.js, <EPISODE_DIR>/episode.js, <SKILL_DIR>/references/sitcom-visual-and-comedy-guide.md
+Read first: <SKILL_DIR>/references/core-api.md, <EPISODE_DIR>/episode.js, <SKILL_DIR>/references/sitcom-visual-and-comedy-guide.md
+(TOKEN-SAVER RULE: NEVER read core.js whole — use references/core-api.md!)
 Task: Implement `<EPISODE_DIR>/views.js` (`window.VIEWS` + `window.NO_BLUR_VIEWS`) for every `scene.view`.
 Mandatory Guardrails:
+- Define **2–4 shared setup background helpers** (with `blurLayer(..., 'cacheKey')`) at top of `views.js` so each `VIEWS.<scene>` stays concise (cuts output tokens 40–60%).
 - Warm flat-color adult sitcom aesthetic with clean dark ink outlines (`INK_OUTLINE = '#18181B'`), `drawSitcomPerson`, `drawBicycle`, and stage builders (`streetCafeStage`, `officeStage`, `roomInteriorStage`, `splitChatStage`).
 - **`cameraRig` & 6-Mode Punchline Toolkit Guard:** Never put giant top cream HUD cards/telemetry boxes (`drawCard` / `drawTele` / `drawChapter`) into scenes or repeat generic orange-blue VS backdrops (`drawPunchlineBackdrop`) every gag! Tell setups cleanly via shallow-DoF blurred stages (`blurLayer(c, 1.8..2.4, ...)`) and rotate across the **6-Mode Punchline Toolkit** in `core.js` (`punchDeadpanZoom`, `punchFreezeSpotlight`, `punchMangaImpact`, `punchEvidenceCutIn`, `punchInScenePopOut`, `punchExpectationRip` — NEVER repeat the same punchline mode back-to-back, NEVER draw manual forehead gloom boxes or unicode emojis that break across OS fonts; use `gloom: 0.52` and vector helpers like `drawSparkleVec`), paired with `cameraRig(c, lt, s.dur, { snapAt, shakeAt })` (no > 2 consecutive identical setups).
 - **Natural Sitting & Support Rule:** Use `poseFloorSit(lt)` for sitting on mats/floors, `poseSit(lt, { curb: true })` on low steps/stools, `poseSit(lt)` on chairs/tables, and `poseSquat(lt)` for flat squats — never use `poseKneel(lt)` as a floor-sit substitute or leave seated characters floating without furniture underneath.
@@ -124,10 +128,10 @@ Mandatory Guardrails:
 
 #### B. `Visual & Pipeline QA`
 ```markdown
-Role: Independent Sitcom Visual & Pipeline QA Critic
+Role: Independent Sitcom Visual & Pipeline QA Critic (`Model: flash`)
 Workspace: <EPISODE_DIR>
-Inspect via read_file: `audit_all_scenes.png`, `thumbnail_*.png`, `shorts/overlay_*.png`, `shorts/cover_*.png`
-Verify CLI: `node hf.js lint`, `node hf.js check`, `node inspect_video.js master_hf.mp4 --strict`, `node inspect_video.js shorts/<ep>.mp4 --shorts --strict`
+Inspect via read_file ONLY: `audit_all_scenes.png`, `thumbnail_*.png`, `shorts/cover_*.png` (skip per-scene `scene_previews/*.png` unless a scene failed)
+Verify CLI: `npm run preflight` (Phase 4) or `node inspect_video.js master_hf.mp4 --strict`, `node inspect_video.js shorts/<ep>.mp4 --shorts --strict` (Phase 5/7)
 Checklist:
 - [ ] `SCENES[0]` opens within 0–3s at the comedic peak/twist (`voStart <= 0.08`, pre-roll sub at `0.00s`) and story resolves cleanly in **1 standalone `45–60s` clip** (or max **2 EPs** where Part 2 / `act: 2` opens with `isRecap: true` 3s recap)
 - [ ] **Clean Storytelling & 6-Mode Punchline Variety:** Zero giant top cream HUD cards/telemetry/chapter pills inside scenes (`audit_all_scenes.png` shows large expressive characters occupying 65–75%+ height, soft blurred setup backgrounds without sticker borders, and varied punchlines across `punchDeadpanZoom` / `punchFreezeSpotlight` / `punchMangaImpact` / `punchEvidenceCutIn` / `punchInScenePopOut` / `punchExpectationRip` — zero back-to-back repeated punchline modes, zero generic orange-blue VS spam, zero square gloom box artifacts behind hair, zero broken unicode emoji in Canvas artwork)
@@ -141,7 +145,7 @@ Checklist:
 
 #### C. `Comedy SEO Writer`
 ```markdown
-Role: Thai Sitcom YouTube & Vertical Shorts SEO Copywriter
+Role: Thai Sitcom YouTube & Vertical Shorts SEO Copywriter (`Model: flash`)
 Workspace: <EPISODE_DIR>
 Read: <EPISODE_DIR>/episode.js, <EPISODE_DIR>/timeline.json, <EPISODE_DIR>/shorts/shorts_plan.json
 Task: Write `<EPISODE_DIR>/seo_package.md` with:

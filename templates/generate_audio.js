@@ -1657,7 +1657,26 @@ async function main() {
 }
 
 if (require.main === module) {
-  main().catch(e => { console.error('FATAL:', e); process.exit(1); });
+  const quiet = process.argv.includes('--quiet') || process.argv.includes('-q');
+  const origLog = console.log;
+  if (quiet) console.log = () => {};
+  main()
+    .then(() => {
+      if (quiet) {
+        console.log = origLog;
+        let tot = '';
+        try {
+          const tl = JSON.parse(fs.readFileSync(path.join(__dirname, 'timeline.json'), 'utf8'));
+          tot = `${tl.total || 0}s`;
+        } catch (_) {}
+        origLog(`[Audio] ${SCENES.length} scenes | ${tot || 'done'} | master.wav ready`);
+      }
+    })
+    .catch(e => {
+      console.log = origLog;
+      console.error('FATAL:', e);
+      process.exit(1);
+    });
 }
 
 module.exports = {
